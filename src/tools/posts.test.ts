@@ -1,0 +1,157 @@
+// src/tools/posts.test.ts
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { createMockGhostClient } from "../test-helpers";
+import { registerPostTools } from "./posts";
+import type { GhostApiClient } from "../types";
+
+describe("Post Tools", () => {
+  let server: McpServer;
+  let client: GhostApiClient;
+  let registeredTools: Map<string, Function>;
+
+  beforeEach(() => {
+    registeredTools = new Map();
+    server = {
+      tool: vi.fn((name: string, _params: any, handler: Function) => {
+        registeredTools.set(name, handler);
+      }),
+    } as any;
+    client = createMockGhostClient();
+    registerPostTools(server, client);
+  });
+
+  it("registers all 5 post tools", () => {
+    expect(server.tool).toHaveBeenCalledTimes(5);
+    expect(registeredTools.has("posts_browse")).toBe(true);
+    expect(registeredTools.has("posts_read")).toBe(true);
+    expect(registeredTools.has("posts_add")).toBe(true);
+    expect(registeredTools.has("posts_edit")).toBe(true);
+    expect(registeredTools.has("posts_delete")).toBe(true);
+  });
+
+  describe("posts_browse", () => {
+    it("returns posts as JSON", async () => {
+      const mockPosts = [{ id: "1", title: "Hello" }];
+      (client.posts.browse as any).mockResolvedValue(mockPosts);
+
+      const handler = registeredTools.get("posts_browse")!;
+      const result = await handler({ limit: 10 }, {});
+
+      expect(client.posts.browse).toHaveBeenCalledWith({ limit: 10 });
+      expect(result.content[0].text).toBe(JSON.stringify(mockPosts, null, 2));
+    });
+
+    it("returns error on failure", async () => {
+      (client.posts.browse as any).mockRejectedValue(new Error("Network error"));
+
+      const handler = registeredTools.get("posts_browse")!;
+      const result = await handler({}, {});
+
+      expect(result.isError).toBe(true);
+      expect(result.content[0].text).toContain("Network error");
+    });
+  });
+
+  describe("posts_read", () => {
+    it("reads post by id", async () => {
+      const mockPost = { id: "abc", title: "Test Post" };
+      (client.posts.read as any).mockResolvedValue(mockPost);
+
+      const handler = registeredTools.get("posts_read")!;
+      const result = await handler({ id: "abc" }, {});
+
+      expect(client.posts.read).toHaveBeenCalledWith({ id: "abc" });
+      expect(result.content[0].text).toContain("Test Post");
+    });
+
+    it("reads post by slug", async () => {
+      const mockPost = { id: "abc", title: "Test Post", slug: "test-post" };
+      (client.posts.read as any).mockResolvedValue(mockPost);
+
+      const handler = registeredTools.get("posts_read")!;
+      await handler({ slug: "test-post" }, {});
+
+      expect(client.posts.read).toHaveBeenCalledWith({ slug: "test-post" });
+    });
+  });
+
+  describe("posts_add", () => {
+    it("creates post with title only", async () => {
+      const mockPost = { id: "new", title: "New Post" };
+      (client.posts.add as any).mockResolvedValue(mockPost);
+
+      const handler = registeredTools.get("posts_add")!;
+      const result = await handler({ title: "New Post" }, {});
+
+      expect(client.posts.add).toHaveBeenCalledWith({ title: "New Post" }, undefined);
+      expect(result.content[0].text).toContain("New Post");
+    });
+
+    it("passes source: html when html is provided", async () => {
+      (client.posts.add as any).mockResolvedValue({ id: "new" });
+
+      const handler = registeredTools.get("posts_add")!;
+      await handler({ title: "Post", html: "<p>Content</p>" }, {});
+
+      expect(client.posts.add).toHaveBeenCalledWith(
+        { title: "Post", html: "<p>Content</p>" },
+        { source: "html" }
+      );
+    });
+
+    it("does not pass source when using lexical", async () => {
+      (client.posts.add as any).mockResolvedValue({ id: "new" });
+
+      const handler = registeredTools.get("posts_add")!;
+      await handler({ title: "Post", lexical: "{}" }, {});
+
+      expect(client.posts.add).toHaveBeenCalledWith(
+        { title: "Post", lexical: "{}" },
+        undefined
+      );
+    });
+  });
+
+  describe("posts_edit", () => {
+    it("passes source: html when html is provided", async () => {
+      (client.posts.edit as any).mockResolvedValue({ id: "1" });
+
+      const handler = registeredTools.get("posts_edit")!;
+      await handler({ id: "1", html: "<p>Updated</p>", updated_at: "2024-01-01" }, {});
+
+      expect(client.posts.edit).toHaveBeenCalledWith(
+        { id: "1", html: "<p>Updated</p>", updated_at: "2024-01-01" },
+        { source: "html" }
+      );
+    });
+  });
+
+  describe("posts_delete", () => {
+    it("deletes and returns confirmation", async () => {
+      (client.posts.delete as any).mockResolvedValue(undefined);
+
+      const handler = registeredTools.get("posts_delete")!;
+      const result = await handler({ id: "123" }, {});
+
+      expect(client.posts.delete).toHaveBeenCalledWith({ id: "123" });
+      expect(result.content[0].text).toContain("123");
+      expect(result.content[0].text).toContain("deleted");
+    });
+
+    it("returns error when delete fails", async () => {
+      const error: any = new Error("Not found");
+      error.response = {
+        status: 404,
+        data: { errors: [{ message: "Post not found", type: "NotFoundError" }] },
+      };
+      (client.posts.delete as any).mockRejectedValue(error);
+
+      const handler = registeredTools.get("posts_delete")!;
+      const result = await handler({ id: "bad-id" }, {});
+
+      expect(result.isError).toBe(true);
+      expect(result.content[0].text).toContain("404");
+    });
+  });
+});

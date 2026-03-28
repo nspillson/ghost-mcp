@@ -1,7 +1,8 @@
 // src/tools/offers.ts
 import { z } from "zod";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { ghostApiClient } from "../ghostApi";
+import { GhostApiClient } from "../types";
+import { ghostToolHandler } from "../errors";
 
 // Parameter schemas as ZodRawShape (object literals)
 const browseParams = {
@@ -40,12 +41,12 @@ const deleteParams = {
   id: z.string(),
 };
 
-export function registerOfferTools(server: McpServer) {
+export function registerOfferTools(server: McpServer, ghostApiClient: GhostApiClient) {
   // Browse offers
   server.tool(
     "offers_browse",
     browseParams,
-    async (args, _extra) => {
+    ghostToolHandler(async (args, _extra) => {
       const offers = await ghostApiClient.offers.browse(args);
       return {
         content: [
@@ -55,14 +56,14 @@ export function registerOfferTools(server: McpServer) {
           },
         ],
       };
-    }
+    })
   );
 
   // Read offer
   server.tool(
     "offers_read",
     readParams,
-    async (args, _extra) => {
+    ghostToolHandler(async (args, _extra) => {
       const offer = await ghostApiClient.offers.read(args);
       return {
         content: [
@@ -72,14 +73,14 @@ export function registerOfferTools(server: McpServer) {
           },
         ],
       };
-    }
+    })
   );
 
   // Add offer
   server.tool(
     "offers_add",
     addParams,
-    async (args, _extra) => {
+    ghostToolHandler(async (args, _extra) => {
       const offer = await ghostApiClient.offers.add(args);
       return {
         content: [
@@ -89,14 +90,14 @@ export function registerOfferTools(server: McpServer) {
           },
         ],
       };
-    }
+    })
   );
 
   // Edit offer
   server.tool(
     "offers_edit",
     editParams,
-    async (args, _extra) => {
+    ghostToolHandler(async (args, _extra) => {
       const offer = await ghostApiClient.offers.edit(args);
       return {
         content: [
@@ -106,14 +107,14 @@ export function registerOfferTools(server: McpServer) {
           },
         ],
       };
-    }
+    })
   );
 
   // Delete offer
   server.tool(
     "offers_delete",
     deleteParams,
-    async (args, _extra) => {
+    ghostToolHandler(async (args, _extra) => {
       await ghostApiClient.offers.delete(args);
       return {
         content: [
@@ -123,6 +124,6 @@ export function registerOfferTools(server: McpServer) {
           },
         ],
       };
-    }
+    })
   );
 }

@@ -1,7 +1,8 @@
 // src/tools/newsletters.ts
 import { z } from "zod";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { ghostApiClient } from "../ghostApi";
+import { GhostApiClient } from "../types";
+import { ghostToolHandler } from "../errors";
 
 // Parameter schemas as ZodRawShape (object literals)
 const browseParams = {
@@ -56,12 +57,12 @@ const deleteParams = {
   id: z.string(),
 };
 
-export function registerNewsletterTools(server: McpServer) {
+export function registerNewsletterTools(server: McpServer, ghostApiClient: GhostApiClient) {
   // Browse newsletters
   server.tool(
     "newsletters_browse",
     browseParams,
-    async (args, _extra) => {
+    ghostToolHandler(async (args, _extra) => {
       const newsletters = await ghostApiClient.newsletters.browse(args);
       return {
         content: [
@@ -71,14 +72,14 @@ export function registerNewsletterTools(server: McpServer) {
           },
         ],
       };
-    }
+    })
   );
 
   // Read newsletter
   server.tool(
     "newsletters_read",
     readParams,
-    async (args, _extra) => {
+    ghostToolHandler(async (args, _extra) => {
       const newsletter = await ghostApiClient.newsletters.read(args);
       return {
         content: [
@@ -88,14 +89,14 @@ export function registerNewsletterTools(server: McpServer) {
           },
         ],
       };
-    }
+    })
   );
 
   // Add newsletter
   server.tool(
     "newsletters_add",
     addParams,
-    async (args, _extra) => {
+    ghostToolHandler(async (args, _extra) => {
       const newsletter = await ghostApiClient.newsletters.add(args);
       return {
         content: [
@@ -105,14 +106,14 @@ export function registerNewsletterTools(server: McpServer) {
           },
         ],
       };
-    }
+    })
   );
 
   // Edit newsletter
   server.tool(
     "newsletters_edit",
     editParams,
-    async (args, _extra) => {
+    ghostToolHandler(async (args, _extra) => {
       const newsletter = await ghostApiClient.newsletters.edit(args);
       return {
         content: [
@@ -122,14 +123,14 @@ export function registerNewsletterTools(server: McpServer) {
           },
         ],
       };
-    }
+    })
   );
 
   // Delete newsletter
   server.tool(
     "newsletters_delete",
     deleteParams,
-    async (args, _extra) => {
+    ghostToolHandler(async (args, _extra) => {
       await ghostApiClient.newsletters.delete(args);
       return {
         content: [
@@ -139,6 +140,6 @@ export function registerNewsletterTools(server: McpServer) {
           },
         ],
       };
-    }
+    })
   );
 }

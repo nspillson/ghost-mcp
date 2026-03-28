@@ -1,7 +1,8 @@
 // src/tools/members.ts
 import { z } from "zod";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { ghostApiClient } from "../ghostApi";
+import { GhostApiClient } from "../types";
+import { ghostToolHandler } from "../errors";
 
 // Parameter schemas as ZodRawShape (object literals)
 const browseParams = {
@@ -33,12 +34,12 @@ const deleteParams = {
   id: z.string(),
 };
 
-export function registerMemberTools(server: McpServer) {
+export function registerMemberTools(server: McpServer, ghostApiClient: GhostApiClient) {
   // Browse members
   server.tool(
     "members_browse",
     browseParams,
-    async (args, _extra) => {
+    ghostToolHandler(async (args, _extra) => {
       const members = await ghostApiClient.members.browse(args);
       return {
         content: [
@@ -48,14 +49,14 @@ export function registerMemberTools(server: McpServer) {
           },
         ],
       };
-    }
+    })
   );
 
   // Read member
   server.tool(
     "members_read",
     readParams,
-    async (args, _extra) => {
+    ghostToolHandler(async (args, _extra) => {
       const member = await ghostApiClient.members.read(args);
       return {
         content: [
@@ -65,14 +66,14 @@ export function registerMemberTools(server: McpServer) {
           },
         ],
       };
-    }
+    })
   );
 
   // Add member
   server.tool(
     "members_add",
     addParams,
-    async (args, _extra) => {
+    ghostToolHandler(async (args, _extra) => {
       const member = await ghostApiClient.members.add(args);
       return {
         content: [
@@ -82,14 +83,14 @@ export function registerMemberTools(server: McpServer) {
           },
         ],
       };
-    }
+    })
   );
 
   // Edit member
   server.tool(
     "members_edit",
     editParams,
-    async (args, _extra) => {
+    ghostToolHandler(async (args, _extra) => {
       const member = await ghostApiClient.members.edit(args);
       return {
         content: [
@@ -99,14 +100,14 @@ export function registerMemberTools(server: McpServer) {
           },
         ],
       };
-    }
+    })
   );
 
   // Delete member
   server.tool(
     "members_delete",
     deleteParams,
-    async (args, _extra) => {
+    ghostToolHandler(async (args, _extra) => {
       await ghostApiClient.members.delete(args);
       return {
         content: [
@@ -116,6 +117,6 @@ export function registerMemberTools(server: McpServer) {
           },
         ],
       };
-    }
+    })
   );
 }

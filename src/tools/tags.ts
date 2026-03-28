@@ -1,7 +1,8 @@
 // src/tools/tags.ts
 import { z } from "zod";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { ghostApiClient } from "../ghostApi";
+import { GhostApiClient } from "../types";
+import { ghostToolHandler } from "../errors";
 
 // Parameter schemas as ZodRawShape (object literals)
 const browseParams = {
@@ -31,12 +32,12 @@ const deleteParams = {
   id: z.string(),
 };
 
-export function registerTagTools(server: McpServer) {
+export function registerTagTools(server: McpServer, ghostApiClient: GhostApiClient) {
   // Browse tags
   server.tool(
     "tags_browse",
     browseParams,
-    async (args, _extra) => {
+    ghostToolHandler(async (args, _extra) => {
       const tags = await ghostApiClient.tags.browse(args);
       return {
         content: [
@@ -46,14 +47,14 @@ export function registerTagTools(server: McpServer) {
           },
         ],
       };
-    }
+    })
   );
 
   // Read tag
   server.tool(
     "tags_read",
     readParams,
-    async (args, _extra) => {
+    ghostToolHandler(async (args, _extra) => {
       const tag = await ghostApiClient.tags.read(args);
       return {
         content: [
@@ -63,14 +64,14 @@ export function registerTagTools(server: McpServer) {
           },
         ],
       };
-    }
+    })
   );
 
   // Add tag
   server.tool(
     "tags_add",
     addParams,
-    async (args, _extra) => {
+    ghostToolHandler(async (args, _extra) => {
       const tag = await ghostApiClient.tags.add(args);
       return {
         content: [
@@ -80,14 +81,14 @@ export function registerTagTools(server: McpServer) {
           },
         ],
       };
-    }
+    })
   );
 
   // Edit tag
   server.tool(
     "tags_edit",
     editParams,
-    async (args, _extra) => {
+    ghostToolHandler(async (args, _extra) => {
       const tag = await ghostApiClient.tags.edit(args);
       return {
         content: [
@@ -97,14 +98,14 @@ export function registerTagTools(server: McpServer) {
           },
         ],
       };
-    }
+    })
   );
 
   // Delete tag
   server.tool(
     "tags_delete",
     deleteParams,
-    async (args, _extra) => {
+    ghostToolHandler(async (args, _extra) => {
       await ghostApiClient.tags.delete(args);
       return {
         content: [
@@ -114,6 +115,6 @@ export function registerTagTools(server: McpServer) {
           },
         ],
       };
-    }
+    })
   );
 }

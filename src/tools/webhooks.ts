@@ -1,7 +1,8 @@
 // src/tools/webhooks.ts
 import { z } from "zod";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { ghostApiClient } from "../ghostApi";
+import { GhostApiClient } from "../types";
+import { ghostToolHandler } from "../errors";
 
 // Parameter schemas as ZodRawShape (object literals)
 const addParams = {
@@ -23,12 +24,12 @@ const deleteParams = {
   id: z.string(),
 };
 
-export function registerWebhookTools(server: McpServer) {
+export function registerWebhookTools(server: McpServer, ghostApiClient: GhostApiClient) {
   // Add webhook
   server.tool(
     "webhooks_add",
     addParams,
-    async (args, _extra) => {
+    ghostToolHandler(async (args, _extra) => {
       const webhook = await ghostApiClient.webhooks.add(args);
       return {
         content: [
@@ -38,14 +39,14 @@ export function registerWebhookTools(server: McpServer) {
           },
         ],
       };
-    }
+    })
   );
 
   // Edit webhook
   server.tool(
     "webhooks_edit",
     editParams,
-    async (args, _extra) => {
+    ghostToolHandler(async (args, _extra) => {
       const webhook = await ghostApiClient.webhooks.edit(args);
       return {
         content: [
@@ -55,14 +56,14 @@ export function registerWebhookTools(server: McpServer) {
           },
         ],
       };
-    }
+    })
   );
 
   // Delete webhook
   server.tool(
     "webhooks_delete",
     deleteParams,
-    async (args, _extra) => {
+    ghostToolHandler(async (args, _extra) => {
       await ghostApiClient.webhooks.delete(args);
       return {
         content: [
@@ -72,6 +73,6 @@ export function registerWebhookTools(server: McpServer) {
           },
         ],
       };
-    }
+    })
   );
 }

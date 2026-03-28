@@ -1,7 +1,8 @@
 // src/tools/invites.ts
 import { z } from "zod";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { ghostApiClient } from "../ghostApi";
+import { GhostApiClient } from "../types";
+import { ghostToolHandler } from "../errors";
 
 // Parameter schemas as ZodRawShape (object literals)
 const browseParams = {
@@ -18,12 +19,12 @@ const deleteParams = {
   id: z.string(),
 };
 
-export function registerInviteTools(server: McpServer) {
+export function registerInviteTools(server: McpServer, ghostApiClient: GhostApiClient) {
   // Browse invites
   server.tool(
     "invites_browse",
     browseParams,
-    async (args, _extra) => {
+    ghostToolHandler(async (args, _extra) => {
       const invites = await ghostApiClient.invites.browse(args);
       return {
         content: [
@@ -33,14 +34,14 @@ export function registerInviteTools(server: McpServer) {
           },
         ],
       };
-    }
+    })
   );
 
   // Add invite
   server.tool(
     "invites_add",
     addParams,
-    async (args, _extra) => {
+    ghostToolHandler(async (args, _extra) => {
       const invite = await ghostApiClient.invites.add(args);
       return {
         content: [
@@ -50,14 +51,14 @@ export function registerInviteTools(server: McpServer) {
           },
         ],
       };
-    }
+    })
   );
 
   // Delete invite
   server.tool(
     "invites_delete",
     deleteParams,
-    async (args, _extra) => {
+    ghostToolHandler(async (args, _extra) => {
       await ghostApiClient.invites.delete(args);
       return {
         content: [
@@ -67,6 +68,6 @@ export function registerInviteTools(server: McpServer) {
           },
         ],
       };
-    }
+    })
   );
 }

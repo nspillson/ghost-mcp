@@ -1,0 +1,94 @@
+# Ghost MCP Server - Agent Guide
+
+## Project Overview
+
+Ghost MCP Server is a TypeScript-based Model Context Protocol (MCP) server that provides Claude and other LLM interfaces with comprehensive access to Ghost CMS via the Ghost Admin API. It uses JWT authentication through the official `@tryghost/admin-api` SDK.
+
+## Architecture
+
+```
+MCP Client (stdio) → MCP Server (server.ts) → Ghost Admin API (JWT/HTTPS)
+```
+
+- **Transport:** stdio (not HTTP)
+- **Auth:** JWT via `@tryghost/admin-api` using `GHOST_ADMIN_API_KEY` env var
+- **Validation:** Zod schemas on all tool inputs
+- **Error handling:** `ghostToolHandler` wrapper in `errors.ts` catches and formats all Ghost API errors
+- **Dependency injection:** All tool/prompt registration functions accept `GhostApiClient` as a parameter for testability
+- **Entry point:** `src/server.ts`
+
+## Source Structure
+
+```
+src/
+  config.ts        - Environment variable configuration (GHOST_API_URL, GHOST_ADMIN_API_KEY, GHOST_API_VERSION)
+  server.ts        - MCP server initialization, tool/resource/prompt registration
+  ghostApi.ts      - Ghost Admin API client singleton
+  types.ts         - GhostApiClient and ResourceApi interfaces (used for DI and mocking)
+  errors.ts        - Error formatting (formatGhostError) and tool handler wrapper (ghostToolHandler)
+  models.ts        - TypeScript interfaces (Post, User, Member, Tier, Offer, Newsletter)
+  resources.ts     - MCP resource handlers (currently placeholder implementations)
+  prompts.ts       - MCP prompt definitions (summarize-post)
+  test-helpers.ts  - createMockGhostClient() for unit tests
+  tools/
+    posts.ts       - Post CRUD (browse, read, add, edit, delete)
+    members.ts     - Member CRUD
+    users.ts       - User CRUD
+    tags.ts        - Tag CRUD
+    tiers.ts       - Tier CRUD
+    offers.ts      - Offer CRUD
+    newsletters.ts - Newsletter CRUD
+    invites.ts     - Invite management (browse, add, delete)
+    roles.ts       - Role read-only (browse, read)
+    webhooks.ts    - Webhook management (add, edit, delete)
+```
+
+## Key Patterns
+
+- Each tool module exports a `registerXTools(server, ghostApiClient)` function
+- Tool parameters are defined as Zod schemas inline
+- Ghost API client is injected via function parameter (not imported directly in tool files)
+- All tool handlers are wrapped with `ghostToolHandler()` for error handling
+- Tool responses are JSON-stringified Ghost API responses
+
+## Testing
+
+**You must run `npm test` and ensure all tests pass before completing any task.**
+
+- **Framework:** Vitest
+- **Run tests:** `npm test` (runs `vitest run`)
+- **Test files:** Co-located with source as `*.test.ts`
+- **Mock helper:** `src/test-helpers.ts` provides `createMockGhostClient()` — returns a full `GhostApiClient` with vi.fn() stubs on every method
+- **Test pattern:** Mock the `McpServer.tool()` method to capture registered handlers, then call them directly with mock client responses
+- Tests are excluded from the TypeScript build via `tsconfig.json`
+
+### What's tested
+- `errors.test.ts` — Error formatting for Ghost API errors, network errors, edge cases; ghostToolHandler wrapper behavior
+- `tools/posts.test.ts` — All 5 post operations, html/lexical source handling, error propagation
+- `tools/members.test.ts` — All 5 member operations, filters, labels, newsletters
+- `tools/tags.test.ts` — Browse, add, delete operations
+- `tools/roles.test.ts` — Read-only operations (browse, read)
+- `tools/webhooks.test.ts` — Add, edit, delete with required/optional fields
+- `prompts.test.ts` — summarize-post prompt including error handling
+
+## Known Issues and TODOs
+
+- Resource handlers in `resources.ts` are all placeholders returning dummy text
+- Version in `server.ts` is hardcoded as "1.0.0" instead of reading from package.json
+- No rate limiting on API calls
+- Webhook `target_url` has no URL validation (potential SSRF vector)
+
+## Development
+
+- Build: `npm run build` (compiles TypeScript to `build/`)
+- Test: `npm test` (runs vitest)
+- Run: requires `GHOST_API_URL` and `GHOST_ADMIN_API_KEY` environment variables
+- Dependencies: `@modelcontextprotocol/sdk`, `@tryghost/admin-api`, `zod`
+- Dev dependencies: `typescript`, `vitest`
+
+## Security Considerations
+
+- Admin API key grants full CMS access — treat as a secret
+- All user input is type-validated via Zod but not sanitized for content (HTML, XSS)
+- Webhook target URLs are not validated against SSRF
+- No audit logging of operations performed through MCP

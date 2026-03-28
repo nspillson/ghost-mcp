@@ -1,7 +1,8 @@
 // src/tools/users.ts
 import { z } from "zod";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { ghostApiClient } from "../ghostApi";
+import { GhostApiClient } from "../types";
+import { ghostToolHandler } from "../errors";
 
 // Parameter schemas as ZodRawShape (object literals)
 const browseParams = {
@@ -31,12 +32,12 @@ const deleteParams = {
   id: z.string(),
 };
 
-export function registerUserTools(server: McpServer) {
+export function registerUserTools(server: McpServer, ghostApiClient: GhostApiClient) {
   // Browse users
   server.tool(
     "users_browse",
     browseParams,
-    async (args, _extra) => {
+    ghostToolHandler(async (args, _extra) => {
       const users = await ghostApiClient.users.browse(args);
       return {
         content: [
@@ -46,14 +47,14 @@ export function registerUserTools(server: McpServer) {
           },
         ],
       };
-    }
+    })
   );
 
   // Read user
   server.tool(
     "users_read",
     readParams,
-    async (args, _extra) => {
+    ghostToolHandler(async (args, _extra) => {
       const user = await ghostApiClient.users.read(args);
       return {
         content: [
@@ -63,14 +64,14 @@ export function registerUserTools(server: McpServer) {
           },
         ],
       };
-    }
+    })
   );
 
   // Edit user
   server.tool(
     "users_edit",
     editParams,
-    async (args, _extra) => {
+    ghostToolHandler(async (args, _extra) => {
       const user = await ghostApiClient.users.edit(args);
       return {
         content: [
@@ -80,14 +81,14 @@ export function registerUserTools(server: McpServer) {
           },
         ],
       };
-    }
+    })
   );
 
   // Delete user
   server.tool(
     "users_delete",
     deleteParams,
-    async (args, _extra) => {
+    ghostToolHandler(async (args, _extra) => {
       await ghostApiClient.users.delete(args);
       return {
         content: [
@@ -97,6 +98,6 @@ export function registerUserTools(server: McpServer) {
           },
         ],
       };
-    }
+    })
   );
 }

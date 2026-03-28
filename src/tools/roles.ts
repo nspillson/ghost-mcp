@@ -1,7 +1,8 @@
 // src/tools/roles.ts
 import { z } from "zod";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { ghostApiClient } from "../ghostApi";
+import { GhostApiClient } from "../types";
+import { ghostToolHandler } from "../errors";
 
 // Parameter schemas as ZodRawShape (object literals)
 const browseParams = {
@@ -15,12 +16,12 @@ const readParams = {
   name: z.string().optional(),
 };
 
-export function registerRoleTools(server: McpServer) {
+export function registerRoleTools(server: McpServer, ghostApiClient: GhostApiClient) {
   // Browse roles
   server.tool(
     "roles_browse",
     browseParams,
-    async (args, _extra) => {
+    ghostToolHandler(async (args, _extra) => {
       const roles = await ghostApiClient.roles.browse(args);
       return {
         content: [
@@ -30,14 +31,14 @@ export function registerRoleTools(server: McpServer) {
           },
         ],
       };
-    }
+    })
   );
 
   // Read role
   server.tool(
     "roles_read",
     readParams,
-    async (args, _extra) => {
+    ghostToolHandler(async (args, _extra) => {
       const role = await ghostApiClient.roles.read(args);
       return {
         content: [
@@ -47,6 +48,6 @@ export function registerRoleTools(server: McpServer) {
           },
         ],
       };
-    }
+    })
   );
 }

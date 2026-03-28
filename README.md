@@ -137,14 +137,59 @@ This MCP server exposes a comprehensive set of tools for managing your Ghost CMS
 
 ## Error Handling
 
-Ghost MCP Server employs a custom `GhostError` exception to handle API communication errors and processing issues. This ensures clear and descriptive error messages to assist with troubleshooting.
+All tool handlers are wrapped with `ghostToolHandler()` which catches errors and returns human-readable messages instead of crashing the server. Error messages include:
+
+- **Ghost API errors**: HTTP status code plus the error message, context, and type from the Ghost response
+- **Network errors**: Friendly messages for connection refused, DNS failures, and timeouts
+- **Unexpected errors**: Fallback formatting for any other error type
+
+Errors are returned as MCP error responses (`isError: true`) so the LLM client can see what went wrong and retry or adjust.
+
+## Testing
+
+Tests use [Vitest](https://vitest.dev/) with a mocked Ghost API client for fast, isolated unit tests.
+
+```bash
+npm test
+```
+
+The test suite covers:
+- Error formatting and handler wrapper behavior
+- All post, member, tag, role, and webhook tool operations
+- Prompt handler including error cases
+
+## Development
+
+```bash
+npm install        # Install dependencies
+npm run build      # Compile TypeScript to build/
+npm test           # Run test suite
+npm start          # Start the MCP server (requires env vars)
+```
+
+### Project Structure
+
+```
+src/
+  server.ts        - MCP server entry point
+  config.ts        - Environment variable configuration
+  ghostApi.ts      - Ghost Admin API client singleton
+  types.ts         - GhostApiClient interface (for DI and testing)
+  errors.ts        - Error formatting and tool handler wrapper
+  models.ts        - TypeScript data interfaces
+  resources.ts     - MCP resource handlers
+  prompts.ts       - MCP prompt definitions
+  test-helpers.ts  - Mock client factory for tests
+  tools/           - Tool handlers (one file per Ghost entity)
+```
 
 ## Contributing
 
 1. Fork repository
 2. Create feature branch
-3. Commit changes
-4. Create pull request
+3. Run `npm test` and ensure all tests pass
+4. Commit changes
+5. Create pull request
 
 ## License
 
