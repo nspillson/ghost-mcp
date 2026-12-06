@@ -73,8 +73,8 @@ This MCP server exposes a comprehensive set of tools for managing your Ghost CMS
 ### Posts
 - **Browse Posts**: List posts with optional filters, pagination, and ordering.
 - **Read Post**: Retrieve a post by ID or slug.
-- **Add Post**: Create a new post with title, content, and status.
-- **Edit Post**: Update an existing post by ID.
+- **Add Post**: Create a new post with title, content, status and optional slug, custom excerpt and tags.
+- **Edit Post**: Update an existing post by ID, including its slug, custom excerpt and tags. Passing `tags` replaces the post's full tag list.
 - **Delete Post**: Remove a post by ID.
 
 ### Members

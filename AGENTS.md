@@ -64,7 +64,7 @@ src/
 
 ### What's tested
 - `errors.test.ts` — Error formatting for Ghost API errors, network errors, edge cases; ghostToolHandler wrapper behavior
-- `tools/posts.test.ts` — All 5 post operations, html/lexical source handling, error propagation
+- `tools/posts.test.ts` — All 5 post operations, html/lexical source handling, slug/excerpt/tags metadata and tag normalization, error propagation
 - `tools/members.test.ts` — All 5 member operations, filters, labels, newsletters
 - `tools/tags.test.ts` — Browse, add, delete operations
 - `tools/roles.test.ts` — Read-only operations (browse, read)
@@ -72,6 +72,8 @@ src/
 - `prompts.test.ts` — summarize-post prompt including error handling
 
 ## Known Issues and TODOs
+
+- `posts_add` and `posts_edit` return the full post, including lexical and html. A long post (about 3,400 words) produced a 60,000-character response that overflowed the client's tool-result limit, though the post was created. Consider returning a compact summary (id, slug, status, url, updated_at) by default. Reported 2026-12-06 while publishing a less(friction) draft.
 
 - Resource handlers in `resources.ts` are all placeholders returning dummy text
 - Version in `server.ts` is hardcoded as "1.0.0" instead of reading from package.json

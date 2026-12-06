@@ -15,11 +15,29 @@ const readParams = {
   id: z.string().optional(),
   slug: z.string().optional(),
 };
+// Tags can be given as plain names or as { name, slug } objects. Ghost creates
+// any tag that doesn't exist yet.
+const tagInput = z.union([
+  z.string(),
+  z.object({ name: z.string(), slug: z.string().optional() }),
+]);
+
+// Post metadata shared by add and edit.
+const metadataParams = {
+  slug: z.string().optional().describe("URL slug, e.g. 'on-the-loop'. Ghost generates one from the title if omitted."),
+  custom_excerpt: z.string().optional().describe("Excerpt shown in post cards, feeds and meta descriptions."),
+  tags: z
+    .array(tagInput)
+    .optional()
+    .describe("Tag names or { name, slug } objects. On edit, this replaces the post's full tag list."),
+};
+
 const addParams = {
   title: z.string(),
   html: z.string().optional(),
   lexical: z.string().optional(),
   status: z.string().optional(),
+  ...metadataParams,
 };
 const editParams = {
   id: z.string(),
@@ -27,11 +45,23 @@ const editParams = {
   html: z.string().optional(),
   lexical: z.string().optional(),
   status: z.string().optional(),
+  ...metadataParams,
   updated_at: z.string(),
 };
 const deleteParams = {
   id: z.string(),
 };
+
+type TagInput = z.infer<typeof tagInput>;
+
+// Ghost's Admin API expects tag objects; accept bare names for convenience.
+function normalizeTags<T extends { tags?: TagInput[] }>(args: T): T {
+  if (!args.tags) return args;
+  return {
+    ...args,
+    tags: args.tags.map((tag) => (typeof tag === "string" ? { name: tag } : tag)),
+  };
+}
 
 export function registerPostTools(server: McpServer, ghostApiClient: GhostApiClient) {
   // Browse posts
@@ -75,7 +105,7 @@ export function registerPostTools(server: McpServer, ghostApiClient: GhostApiCli
     ghostToolHandler(async (args, _extra) => {
       // If html is present, use source: "html" to ensure Ghost uses the html content
       const options = args.html ? { source: "html" } : undefined;
-      const post = await ghostApiClient.posts.add(args, options);
+      const post = await ghostApiClient.posts.add(normalizeTags(args), options);
       return {
         content: [
           {
@@ -94,7 +124,7 @@ export function registerPostTools(server: McpServer, ghostApiClient: GhostApiCli
     ghostToolHandler(async (args, _extra) => {
       // If html is present, use source: "html" to ensure Ghost uses the html content for updates
       const options = args.html ? { source: "html" } : undefined;
-      const post = await ghostApiClient.posts.edit(args, options);
+      const post = await ghostApiClient.posts.edit(normalizeTags(args), options);
       return {
         content: [
           {
