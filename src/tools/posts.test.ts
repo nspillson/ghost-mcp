@@ -127,6 +127,77 @@ describe("Post Tools", () => {
     });
   });
 
+  describe("post metadata (slug, custom_excerpt, tags)", () => {
+    it("passes slug and custom_excerpt through on add", async () => {
+      (client.posts.add as any).mockResolvedValue({ id: "new" });
+
+      const handler = registeredTools.get("posts_add")!;
+      await handler(
+        { title: "Is, In, On", slug: "on-the-loop", custom_excerpt: "Three words." },
+        {}
+      );
+
+      expect(client.posts.add).toHaveBeenCalledWith(
+        { title: "Is, In, On", slug: "on-the-loop", custom_excerpt: "Three words." },
+        undefined
+      );
+    });
+
+    it("normalizes string tags to { name } objects on add", async () => {
+      (client.posts.add as any).mockResolvedValue({ id: "new" });
+
+      const handler = registeredTools.get("posts_add")!;
+      await handler(
+        { title: "Post", tags: ["ai", { name: "Agentic Craftsmanship", slug: "agentic-craftsmanship" }] },
+        {}
+      );
+
+      expect(client.posts.add).toHaveBeenCalledWith(
+        {
+          title: "Post",
+          tags: [{ name: "ai" }, { name: "Agentic Craftsmanship", slug: "agentic-craftsmanship" }],
+        },
+        undefined
+      );
+    });
+
+    it("updates slug, excerpt and tags on edit without html", async () => {
+      (client.posts.edit as any).mockResolvedValue({ id: "1" });
+
+      const handler = registeredTools.get("posts_edit")!;
+      await handler(
+        {
+          id: "1",
+          updated_at: "2026-12-06T04:29:20.000Z",
+          slug: "on-the-loop",
+          custom_excerpt: "Three words.",
+          tags: ["ai"],
+        },
+        {}
+      );
+
+      expect(client.posts.edit).toHaveBeenCalledWith(
+        {
+          id: "1",
+          updated_at: "2026-12-06T04:29:20.000Z",
+          slug: "on-the-loop",
+          custom_excerpt: "Three words.",
+          tags: [{ name: "ai" }],
+        },
+        undefined
+      );
+    });
+
+    it("leaves args untouched when no tags are given", async () => {
+      (client.posts.edit as any).mockResolvedValue({ id: "1" });
+
+      const handler = registeredTools.get("posts_edit")!;
+      await handler({ id: "1", updated_at: "x", slug: "s" }, {});
+
+      expect(client.posts.edit).toHaveBeenCalledWith({ id: "1", updated_at: "x", slug: "s" }, undefined);
+    });
+  });
+
   describe("posts_delete", () => {
     it("deletes and returns confirmation", async () => {
       (client.posts.delete as any).mockResolvedValue(undefined);
