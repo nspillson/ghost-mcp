@@ -22,6 +22,7 @@ import { registerNewsletterTools } from "./tools/newsletters";
 import { registerInviteTools } from "./tools/invites";
 import { registerRoleTools } from "./tools/roles";
 import { registerWebhookTools } from "./tools/webhooks";
+import { registerSiteTools } from "./tools/site";
 import { registerPrompts } from "./prompts";
 
 // Create an MCP server instance
@@ -56,6 +57,7 @@ registerNewsletterTools(server, ghostApiClient);
 registerInviteTools(server, ghostApiClient);
 registerRoleTools(server, ghostApiClient);
 registerWebhookTools(server, ghostApiClient);
+registerSiteTools(server, ghostApiClient);
 
 // Register prompts
 registerPrompts(server, ghostApiClient);

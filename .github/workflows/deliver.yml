@@ -1,0 +1,32 @@
+name: Deliver
+
+# Same file in every MCP server repo; only SERVICE differs. When CI passes on main, ask pi-infra
+# to deploy this commit to the Pi. pi-infra builds it there, smoke-tests it, rolls back on failure
+# and then smoke-tests it from outside through the gateway. See nspillson/pi-infra.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+
+permissions: {}
+
+env:
+  SERVICE: publish
+
+jobs:
+  deliver:
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Dispatch deploy to pi-infra
+        env:
+          GH_TOKEN: ${{ secrets.PI_INFRA_TOKEN }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          gh api repos/nspillson/pi-infra/dispatches \
+            -f event_type=deploy \
+            -f "client_payload[service]=$SERVICE" \
+            -f "client_payload[sha]=$SHA" \
+            -f "client_payload[repo]=$GITHUB_REPOSITORY"
+          echo "Requested deploy of $SERVICE at $SHA. Follow it in nspillson/pi-infra Actions."

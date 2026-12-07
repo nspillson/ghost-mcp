@@ -41,6 +41,7 @@ src/
     invites.ts     - Invite management (browse, add, delete)
     roles.ts       - Role read-only (browse, read)
     webhooks.ts    - Webhook management (add, edit, delete)
+    site.ts        - Site info (site_read). Read-only; the deploy smoke test calls it.
 ```
 
 ## Key Patterns
@@ -94,3 +95,12 @@ src/
 - All user input is type-validated via Zod but not sanitized for content (HTML, XSS)
 - Webhook target URLs are not validated against SSRF
 - No audit logging of operations performed through MCP
+
+## Deployment (pi-infra)
+
+This fork is deployed by [pi-infra](https://github.com/nspillson/pi-infra) as service `publish`, under the same contract as every MCP server. Hosting, networking and gateway details live in pi-infra, not here.
+
+- pi-infra wraps the stdio server with supergateway, installed outside this package's dependencies. supergateway pulls in a newer MCP SDK that expects zod 4, and mixing it with this server's zod 3 schemas makes `tsc` hang.
+- `site_read` is the read-only smoke tool. Keep `src/tools/site.ts` free of anything with side effects.
+- CI passing on `main` triggers `.github/workflows/deliver.yml`, which needs the `PI_INFRA_TOKEN` secret.
+- Runtime secrets are set on the host by Nate. This repo is public: never commit them, and keep host paths, ports and URLs out of it.

@@ -103,6 +103,9 @@ This MCP server exposes a comprehensive set of tools for managing your Ghost CMS
 - **Add Invite**: Create a new invite.
 - **Delete Invite**: Remove an invite.
 
+### Site
+- **Read Site**: Return the site's title, URL and Ghost version. Read-only.
+
 ### Roles
 - **Browse Roles**: List roles.
 - **Read Role**: Retrieve a role by ID.
