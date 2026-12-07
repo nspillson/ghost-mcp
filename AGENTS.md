@@ -98,12 +98,9 @@ src/
 
 ## Deployment (pi-infra)
 
-This fork runs on the Pi as service `publish` in [pi-infra](https://github.com/nspillson/pi-infra), which follows the same contract for every MCP server:
+This fork is deployed by [pi-infra](https://github.com/nspillson/pi-infra) as service `publish`, under the same contract as every MCP server. Hosting, networking and gateway details live in pi-infra, not here.
 
-- pi-infra wraps the stdio server with supergateway, installed next to each release outside this package's dependencies. supergateway pulls in a newer MCP SDK that expects zod 4, and mixing it with this server's zod 3 schemas makes `tsc` hang.
-- Streamable HTTP on `127.0.0.1:8004/mcp`. supergateway requires `Authorization: Bearer $MCP_AUTH_TOKEN` and leaves `GET /healthz` open.
+- pi-infra wraps the stdio server with supergateway, installed outside this package's dependencies. supergateway pulls in a newer MCP SDK that expects zod 4, and mixing it with this server's zod 3 schemas makes `tsc` hang.
 - `site_read` is the read-only smoke tool. Keep `src/tools/site.ts` free of anything with side effects.
 - CI passing on `main` triggers `.github/workflows/deliver.yml`, which needs the `PI_INFRA_TOKEN` secret.
-- Secrets (`GHOST_API_URL`, `GHOST_ADMIN_API_KEY`, `MCP_AUTH_TOKEN`) live in `~/.config/ghost-mcp/mcp.env` on the Pi. This repo is public: never commit them.
-
-The OAuth gateway at `https://publish.spillson.com/mcp` lives in pi-infra's `gateway/`.
+- Runtime secrets are set on the host by Nate. This repo is public: never commit them, and keep host paths, ports and URLs out of it.
