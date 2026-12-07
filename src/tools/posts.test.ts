@@ -1,5 +1,6 @@
 // src/tools/posts.test.ts
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import { z } from "zod";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { createMockGhostClient } from "../test-helpers";
 import { registerPostTools } from "./posts";
@@ -195,6 +196,35 @@ describe("Post Tools", () => {
       await handler({ id: "1", updated_at: "x", slug: "s" }, {});
 
       expect(client.posts.edit).toHaveBeenCalledWith({ id: "1", updated_at: "x", slug: "s" }, undefined);
+    });
+  });
+
+  describe("post schema (fields merged from upstream 0.2.0)", () => {
+    const shapeOf = (name: string) => {
+      const call = (server.tool as any).mock.calls.find((c: any[]) => c[0] === name);
+      return z.object(call[1]);
+    };
+
+    it.each(["posts_add", "posts_edit"])("%s accepts SEO, social and author fields", (name) => {
+      const base = name === "posts_edit" ? { id: "1", updated_at: "2026-01-01T00:00:00.000Z" } : { title: "T" };
+      const input = {
+        ...base,
+        meta_title: "M",
+        og_image: "https://example.com/a.png",
+        canonical_url: "https://example.com/p",
+        featured: true,
+        published_at: "2026-01-01T00:00:00.000Z",
+        authors: ["a@example.com", { slug: "nate" }],
+        tags: ["News", { id: "t1" }, { name: "Dev", slug: "dev" }],
+      };
+      expect(shapeOf(name).parse(input)).toEqual(input);
+    });
+
+    it("keeps the descriptions on slug, custom_excerpt and tags", () => {
+      const shape = shapeOf("posts_add").shape as Record<string, z.ZodTypeAny>;
+      for (const field of ["slug", "custom_excerpt", "tags"]) {
+        expect(shape[field].description, field).toBeTruthy();
+      }
     });
   });
 

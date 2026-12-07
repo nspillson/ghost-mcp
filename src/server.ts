@@ -28,7 +28,8 @@ import { registerPrompts } from "./prompts";
 // Create an MCP server instance
 const server = new McpServer({
     name: "ghost-mcp-ts",
-    version: "1.0.0",
+    version: "1.0.0", // TODO: Get version from package.json
+}, {
     capabilities: {
         resources: {},
         tools: {},

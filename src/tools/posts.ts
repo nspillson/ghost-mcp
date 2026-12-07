@@ -15,44 +15,72 @@ const readParams = {
   id: z.string().optional(),
   slug: z.string().optional(),
 };
-// Tags can be given as plain names or as { name, slug } objects. Ghost creates
-// any tag that doesn't exist yet.
-const tagInput = z.union([
+// Shared mutable post fields — accepted by both posts_add and posts_edit.
+// Mirrors the Ghost Admin API post resource:
+// https://ghost.org/docs/admin-api/#the-post-object
+// Tags can be given as plain names or as objects. Ghost creates any tag that
+// doesn't exist yet.
+const tagRef = z.union([
   z.string(),
-  z.object({ name: z.string(), slug: z.string().optional() }),
+  z.object({
+    id: z.string().optional(),
+    slug: z.string().optional(),
+    name: z.string().optional(),
+  }),
 ]);
-
-// Post metadata shared by add and edit.
-const metadataParams = {
-  slug: z.string().optional().describe("URL slug, e.g. 'on-the-loop'. Ghost generates one from the title if omitted."),
-  custom_excerpt: z.string().optional().describe("Excerpt shown in post cards, feeds and meta descriptions."),
-  tags: z
-    .array(tagInput)
-    .optional()
-    .describe("Tag names or { name, slug } objects. On edit, this replaces the post's full tag list."),
-};
-
-const addParams = {
-  title: z.string(),
+const authorRef = z.union([
+  z.string(),
+  z.object({
+    id: z.string().optional(),
+    slug: z.string().optional(),
+    email: z.string().optional(),
+  }),
+]);
+const postMutableFields = {
   html: z.string().optional(),
   lexical: z.string().optional(),
   status: z.string().optional(),
-  ...metadataParams,
+  slug: z.string().optional().describe("URL slug, e.g. 'on-the-loop'. Ghost generates one from the title if omitted."),
+  visibility: z.string().optional(),
+  featured: z.boolean().optional(),
+  email_only: z.boolean().optional(),
+  published_at: z.string().optional(),
+  custom_excerpt: z.string().optional().describe("Excerpt shown in post cards, feeds and meta descriptions."),
+  feature_image: z.string().optional(),
+  feature_image_alt: z.string().optional(),
+  feature_image_caption: z.string().optional(),
+  meta_title: z.string().optional(),
+  meta_description: z.string().optional(),
+  og_title: z.string().optional(),
+  og_description: z.string().optional(),
+  og_image: z.string().optional(),
+  twitter_title: z.string().optional(),
+  twitter_description: z.string().optional(),
+  twitter_image: z.string().optional(),
+  codeinjection_head: z.string().optional(),
+  codeinjection_foot: z.string().optional(),
+  canonical_url: z.string().optional(),
+  tags: z
+    .array(tagRef)
+    .optional()
+    .describe("Tag names or { id, slug, name } objects. On edit, this replaces the post's full tag list."),
+  authors: z.array(authorRef).optional(),
+};
+const addParams = {
+  title: z.string(),
+  ...postMutableFields,
 };
 const editParams = {
   id: z.string(),
-  title: z.string().optional(),
-  html: z.string().optional(),
-  lexical: z.string().optional(),
-  status: z.string().optional(),
-  ...metadataParams,
   updated_at: z.string(),
+  title: z.string().optional(),
+  ...postMutableFields,
 };
 const deleteParams = {
   id: z.string(),
 };
 
-type TagInput = z.infer<typeof tagInput>;
+type TagInput = z.infer<typeof tagRef>;
 
 // Ghost's Admin API expects tag objects; accept bare names for convenience.
 function normalizeTags<T extends { tags?: TagInput[] }>(args: T): T {
